@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { useUI } from "@/context/UIContext";
 
-const navItems = ['Work', 'Services', 'About', 'Contact'];
+const navItems = ['Work', 'Services', 'Pricing', 'About', 'Contact'];
 
 export function Header() {
     const [isOpen, setIsOpen] = useState(false);
@@ -78,6 +78,9 @@ export function Header() {
 
                 {/* Mobile Menu Button */}
                 <button
+                    type="button"
+                    aria-label="Open menu"
+                    aria-expanded={isOpen}
                     onClick={() => setIsOpen(true)}
                     className={`md:hidden text-white pointer-events-auto hover:text-[#e59500] transition-colors z-50 ${isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                 >
@@ -96,6 +99,8 @@ export function Header() {
                         className="fixed inset-0 z-40 bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center md:hidden pointer-events-auto"
                     >
                         <button
+                            type="button"
+                            aria-label="Close menu"
                             onClick={() => setIsOpen(false)}
                             className="absolute top-8 right-8 text-zinc-400 hover:text-white transition-colors"
                         >

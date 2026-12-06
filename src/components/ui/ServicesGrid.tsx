@@ -1,38 +1,38 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Box, Code2, Rocket, Globe, Smartphone, Zap } from "lucide-react";
+import { Music, Box, Ticket, Headphones, ShoppingBag, Newspaper } from "lucide-react";
 
 const services = [
     {
+        icon: <Music size={32} />,
+        title: "Band & Artist Websites",
+        description: "A home base you own: bio, photos, music, shows, merch and contact, designed around your sound instead of a template."
+    },
+    {
         icon: <Box size={32} />,
-        title: "3D Assets & Models",
-        description: "Custom-built 3D assets optimized for the web. From product configurators to immersive environments."
+        title: "Release Worlds in 3D",
+        description: "Album art turned into a scene fans can scroll through, built in Three.js and Blender, light enough for a phone."
     },
     {
-        icon: <Code2 size={32} />,
-        title: "WebGL Development",
-        description: "Native WebGL and Three.js implementation for high-performance, hardware-accelerated graphics."
+        icon: <Ticket size={32} />,
+        title: "Shows & Tour Dates",
+        description: "A tour page that is easy to keep current, with ticket links on every date, so fans go from your post to a ticket in two taps."
     },
     {
-        icon: <Rocket size={32} />,
-        title: "Performance First",
-        description: "Optimization pipelines ensuring 60fps experiences across all devices, including mobile."
+        icon: <Headphones size={32} />,
+        title: "Music & Video",
+        description: "Spotify, Apple Music, Bandcamp and YouTube in one place, with players that load only when someone presses play."
     },
     {
-        icon: <Globe size={32} />,
-        title: "Immersive Websites",
-        description: "Full-screen interactive experiences that tell your brand story in a completely new dimension."
+        icon: <ShoppingBag size={32} />,
+        title: "Merch Store",
+        description: "Shirts, vinyl and bundles with secure checkout, on your own site instead of someone else's marketplace."
     },
     {
-        icon: <Smartphone size={32} />,
-        title: "Mobile Optimization",
-        description: "Touch-optimized controls and responsive 3D layouts that feel native on every screen."
-    },
-    {
-        icon: <Zap size={32} />,
-        title: "Interactive UI",
-        description: "User interfaces that respond to every micro-interaction, creating a living, breathing application."
+        icon: <Newspaper size={32} />,
+        title: "Press Kit & Mailing List",
+        description: "An electronic press kit for promoters, venues and blogs, plus a sign-up so the fans you reach are fans you keep."
     }
 ];
 
@@ -46,7 +46,7 @@ export function ServicesGrid() {
                     viewport={{ once: true }}
                     className="text-4xl md:text-5xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white to-zinc-500"
                 >
-                    Our Expertise
+                    Everything a Band Needs
                 </motion.h2>
                 <motion.p
                     initial={{ opacity: 0, y: 20 }}
@@ -55,7 +55,7 @@ export function ServicesGrid() {
                     transition={{ delay: 0.1 }}
                     className="text-xl text-zinc-400 max-w-2xl mx-auto"
                 >
-                    We bridge the gap between high-end 3D graphics and accessible web technologies.
+                    One site you own, built around your music. Take one piece or all six.
                 </motion.p>
             </div>
 
@@ -68,7 +68,7 @@ export function ServicesGrid() {
     );
 }
 
-function ServiceCard({ service, index }: { service: any, index: number }) {
+function ServiceCard({ service, index }: { service: (typeof services)[number], index: number }) {
     return (
         <motion.div
             initial={{ opacity: 0, y: 20 }}

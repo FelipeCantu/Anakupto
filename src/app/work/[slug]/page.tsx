@@ -5,8 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
+import { Facets } from "@/components/ui/Facets";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
-import { getProjectBySlug, getProjects, Project } from "@/lib/firestore";
+import type { Project } from "@/lib/firestore";
+import { findProject } from "@/lib/projects";
 
 export default function ProjectPage() {
   const params = useParams();
@@ -21,12 +23,9 @@ export default function ProjectPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [projectData, projectsData] = await Promise.all([
-          getProjectBySlug(slug),
-          getProjects(),
-        ]);
+        const { project: projectData, all } = await findProject(slug);
         setProject(projectData);
-        setAllProjects(projectsData);
+        setAllProjects(all);
       } catch (error) {
         console.error("Error fetching project:", error);
       } finally {
@@ -117,12 +116,27 @@ export default function ProjectPage() {
             >
               {project.description}
             </motion.p>
+            {project.link && (
+              <motion.a
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+                href={project.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-8 inline-flex items-center gap-3 px-8 py-4 bg-white text-black rounded-full font-bold text-lg hover:bg-zinc-200 transition-all hover:scale-105"
+              >
+                Visit the live site <ExternalLink size={20} />
+              </motion.a>
+            )}
           </div>
         </div>
       </section>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-6 md:px-8">
+      <div className="relative">
+      <Facets variant="right" accent={project.color || "#e59500"} tone="soft" className="absolute inset-x-0 top-0 h-[120vh]" />
+      <div className="max-w-7xl mx-auto px-6 md:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 mb-16">
           {/* Long Description */}
           <motion.div
@@ -276,6 +290,7 @@ export default function ProjectPage() {
             <div />
           )}
         </motion.div>
+      </div>
       </div>
 
       {/* Lightbox */}

@@ -2,8 +2,8 @@
 
 # Anakupto 3D
 
-**Next-gen web experiences — transcend the screen.**
-The site for Anakupto, a studio that builds immersive 3D websites with WebGL and Three.js.
+**See the sound.**
+The site for Anakupto, a Dallas studio that builds websites for bands and musicians, with real-time 3D (WebGL, Three.js) as the edge.
 
 [**Live site →**](https://anakupto.vercel.app/)
 
@@ -22,7 +22,7 @@ The site for Anakupto, a studio that builds immersive 3D websites with WebGL and
 
 - **WebGL hero** — real-time 3D scene built with React Three Fiber and Drei, with post-processing effects
 - **Smooth scroll** — Lenis-powered scrolling synced with Framer Motion animations
-- **Services & work** — expertise section (3D assets, WebGL development, performance, mobile, interactive UI) and a gallery of concept projects
+- **Services & work** — six band services, a "What it costs" section (free call, quote, monthly care), and a project carousel led by New Meridian, a client band site. Projects come from Firestore (`/admin`) and fall back to `src/data/projects.ts`; New Meridian is always shown first
 - **Contact drawer** — slide-out "Start Project" form that sends inquiries by email through Resend
 - **Accounts** — Firebase authentication
 

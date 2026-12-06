@@ -1,9 +1,10 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, MeshTransmissionMaterial, Float, Stars, Trail, Line } from "@react-three/drei";
+import { MeshTransmissionMaterial, Float } from "@react-three/drei";
 import { useRef, useMemo, useState, useEffect, useLayoutEffect } from "react";
 import * as THREE from "three";
+import { SafeEnvironment } from "@/components/3d/SafeEnvironment";
 import { useScroll } from "framer-motion";
 import { Preloader } from "@/components/ui/Preloader";
 import { InteractiveStars } from "@/components/3d/InteractiveStars";
@@ -24,9 +25,11 @@ type SceneState = {
     knot: KnotParams;
 };
 
-// Morphable Shapes (Base is the first one)
+// One pose per part of the homepage. The model rests in each pose while that section is centred
+// on screen and glides between poses in the gaps. The sections mark themselves with
+// data-scene="1" / "2" / "3" in src/app/page.tsx; pose 0 is the hero at the top of the page.
 const SCENE_STATES: SceneState[] = [
-    // 0: Hero - Balanced & Airy (Secondary: #1e293b)
+    // 0: Hero, centred
     {
         position: [0, 0, 0],
         rotation: [0, 0, 0],
@@ -34,16 +37,15 @@ const SCENE_STATES: SceneState[] = [
         color: "#1e293b",
         knot: { p: 2, q: 3, radius: 1, tube: 0.22 }
     },
-    // 1: Technical - Sharp & Crystalline (Accent: #38bdf8)
+    // 1: "Made to Be Heard": model on the right, text on the left
     {
         position: [3.5, 0, 0],
         rotation: [0, -Math.PI / 4, 0],
         scale: 1.3,
         color: "#38bdf8",
-        // Reduced p from 10 to 6 for a cleaner morph
         knot: { p: 6, q: 3, radius: 0.8, tube: 0.35 }
     },
-    // 2: Flow - Smooth & Interwoven (Primary: #6366f1)
+    // 2: "Made for The Phone": model on the left, text on the right
     {
         position: [-3.5, 0, 0],
         rotation: [Math.PI / 8, Math.PI / 4, 0],
@@ -51,9 +53,9 @@ const SCENE_STATES: SceneState[] = [
         color: "#6366f1",
         knot: { p: 3, q: 2, radius: 0.9, tube: 0.25 }
     },
-    // 3: Future - Minimalist & Orbital (Foreground: #f8fafc)
+    // 3: Services onwards: centred and pushed back, so it sits behind the cards instead of over them
     {
-        position: [0, -0.5, 0],
+        position: [0, -0.3, -2.5],
         rotation: [Math.PI / 2, 0, Math.PI],
         scale: 1.3,
         color: "#f8fafc",
@@ -65,12 +67,88 @@ const SCENE_STATES: SceneState[] = [
 const TUBULAR_SEGMENTS = 200;
 const RADIAL_SEGMENTS = 40;
 
+// Smooth 0..1 curve with a flat start and end (zero speed and acceleration at both ends).
+const smootherstep = (t: number) => {
+    const x = Math.min(1, Math.max(0, t));
+    return x * x * x * (x * (x * 6 - 15) + 10);
+};
+
+// How much of each gap between poses the model holds still at either end (0.18 = 18% each side).
+const HOLD = 0.18;
+
+/**
+ * Scroll positions (in px) at which each pose is fully reached: the top of the page for the hero,
+ * then the scroll position that centres each data-scene section in the viewport.
+ */
+function useSceneAnchors() {
+    const anchors = useRef<number[]>([0, 1, 2, 3]);
+    useEffect(() => {
+        const measure = () => {
+            const vh = window.innerHeight;
+            const next = [0];
+            for (let i = 1; i < SCENE_STATES.length; i++) {
+                const el = document.querySelector<HTMLElement>(`[data-scene="${i}"]`);
+                const prev = next[i - 1];
+                if (!el) {
+                    next.push(prev + vh); // fallback: one screen per pose
+                    continue;
+                }
+                const r = el.getBoundingClientRect();
+                const centre = r.top + window.scrollY + r.height / 2 - vh / 2;
+                next.push(Math.max(prev + 1, centre));
+            }
+            anchors.current = next;
+        };
+        measure();
+        // Re-measure when the layout changes height (fonts, images, the carousel loading projects).
+        const ro = new ResizeObserver(measure);
+        ro.observe(document.body);
+        window.addEventListener("resize", measure);
+        return () => {
+            ro.disconnect();
+            window.removeEventListener("resize", measure);
+        };
+    }, []);
+    return anchors;
+}
+
+/** Converts the scroll position into a pose index with holds: 0, 1, 2, 3 and eased values between. */
+function scrollToPose(scrollY: number, anchors: number[]) {
+    const last = anchors.length - 1;
+    if (scrollY <= anchors[0]) return 0;
+    if (scrollY >= anchors[last]) return last;
+    let i = 0;
+    while (i < last - 1 && scrollY > anchors[i + 1]) i++;
+    const t = (scrollY - anchors[i]) / (anchors[i + 1] - anchors[i]);
+    return i + smootherstep((t - HOLD) / (1 - 2 * HOLD));
+}
+
+function usePrefersReducedMotion() {
+    const [reduced, setReduced] = useState(false);
+    useEffect(() => {
+        const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const update = () => setReduced(mq.matches);
+        update();
+        mq.addEventListener("change", update);
+        return () => mq.removeEventListener("change", update);
+    }, []);
+    return reduced;
+}
+
+const STATE_COLORS = SCENE_STATES.map((s) => new THREE.Color(s.color));
+const GLASS_BACKGROUND = new THREE.Color("#02040f");
+
 function Model() {
     const meshRef = useRef<THREE.Mesh>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const materialRef = useRef<any>(null);
-    const { scrollYProgress } = useScroll();
+    const anchors = useSceneAnchors();
+    const reducedMotion = usePrefersReducedMotion();
+    const { viewport, size } = useThree();
+    const isSmall = size.width < 768;
 
-    // Pre-generate geometries and extract position attributes for morph targets
+    // Pre-generate geometries and use their positions AND normals as morph targets. Morphing the
+    // normals too keeps the glass lit correctly mid-transition instead of shading the old shape.
     const baseGeometry = useMemo(() => {
         const dummy = new THREE.BoxGeometry(0.01, 0.01, 0.01);
         try {
@@ -88,16 +166,12 @@ function Model() {
             const base = geos[0];
             if (!base) return dummy;
 
-            // Extract valid positions only
-            const morphPositions = geos
-                .filter(g => g && g.attributes && g.attributes.position)
-                .map(geo => geo.attributes.position);
-
-            if (morphPositions.length > 0) {
-                base.morphAttributes = {
-                    position: morphPositions
-                };
-            }
+            base.morphAttributes = {
+                position: geos.map(g => g.attributes.position),
+                normal: geos.map(g => g.attributes.normal),
+            };
+            // Shapes swing wide mid-morph; a generous bound stops the knot being culled at the edges.
+            base.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
 
             return base;
         } catch (e) {
@@ -106,15 +180,14 @@ function Model() {
         }
     }, []);
 
+    const [ready, setReady] = useState(false);
+
     // CRITICAL: Force morph target initialization before the first render
-    // Use useLayoutEffect to ensure this runs synchronously before paint
     useLayoutEffect(() => {
         if (meshRef.current) {
-            // Force three.js to recognize morph targets
             meshRef.current.updateMorphTargets();
-
-            // Manual fallback to ensure morphTargetInfluences is an array
-            // This prevents MeshTransmissionMaterial from crashing during background render
+            // Ensure morphTargetInfluences is an array so MeshTransmissionMaterial's background
+            // render can't crash on the first frame.
             if (!meshRef.current.morphTargetInfluences || meshRef.current.morphTargetInfluences.length === 0) {
                 meshRef.current.morphTargetInfluences = new Array(SCENE_STATES.length).fill(0);
             }
@@ -122,123 +195,95 @@ function Model() {
         }
     }, [baseGeometry]);
 
-    const [ready, setReady] = useState(false);
-
     const currentColor = useMemo(() => new THREE.Color(), []);
 
-    // Smoothing reference for scroll
+    // Smoothed values, all advanced with frame-rate independent damping so the motion feels the
+    // same on a 60 Hz laptop, a 120 Hz phone or a slow frame.
     const progressRef = useRef(0);
-    // Smoothing reference for mouse
+    const velocityRef = useRef(0);
+    const spinRef = useRef(0);
     const mouseRef = useRef({ x: 0, y: 0 });
 
-    useFrame((state, delta) => {
-        try {
-            const mesh = meshRef.current;
-            // Only update if ready and material exists
-            if (!ready || !mesh || !mesh.morphTargetInfluences) return;
-            const material = materialRef.current;
-            if (!material) return;
+    useFrame((state, rawDelta) => {
+        const mesh = meshRef.current;
+        const material = materialRef.current;
+        const influences = mesh?.morphTargetInfluences;
+        if (!ready || !mesh || !material || !influences) return;
 
-            // EXTREMELY DEFENSIVE: Check morphTargetInfluences
-            const influences = mesh.morphTargetInfluences;
-            if (!influences || !Array.isArray(influences)) return;
+        // A long frame (tab switch, GC pause) shouldn't make the model jump.
+        const delta = Math.min(rawDelta, 1 / 20);
+        const damp = THREE.MathUtils.damp;
+        const totalStates = SCENE_STATES.length - 1;
 
-            const progress = scrollYProgress?.get() ?? 0;
-            // ... strict mode ...
-            // Mouse smoothing
-            // We want the model to look at the mouse. 
-            // state.pointer.x is -1 to 1.
-            const targetMouseX = state.pointer.x * 0.5; // Scale factor for rotation intensity
-            const targetMouseY = state.pointer.y * 0.5;
+        // Scroll → pose, eased so the model rests while a section is centred.
+        const target = scrollToPose(window.scrollY, anchors.current);
+        const before = progressRef.current;
+        progressRef.current = damp(before, target, 3.2, delta);
+        const raw = Math.min(totalStates, Math.max(0, progressRef.current));
 
-            // Smooth the mouse values
-            mouseRef.current.x = THREE.MathUtils.lerp(mouseRef.current.x, targetMouseX, 0.05); // 0.05 is the damping factor
-            mouseRef.current.y = THREE.MathUtils.lerp(mouseRef.current.y, targetMouseY, 0.05);
+        // Gentle tilt from how fast the pose is changing, smoothed and capped so a fast scroll or a
+        // nav jump can't snap the rotation.
+        const speed = (progressRef.current - before) / Math.max(delta, 1e-4);
+        velocityRef.current = damp(velocityRef.current, THREE.MathUtils.clamp(speed, -1.5, 1.5), 4, delta);
 
-            const mouseX = mouseRef.current.x;
-            const mouseY = mouseRef.current.y;
+        // Mouse: the model leans towards the pointer (none on touch screens).
+        const pointerOn = !isSmall && !reducedMotion;
+        mouseRef.current.x = damp(mouseRef.current.x, pointerOn ? state.pointer.x * 0.4 : 0, 3, delta);
+        mouseRef.current.y = damp(mouseRef.current.y, pointerOn ? state.pointer.y * 0.4 : 0, 3, delta);
 
-            const states = SCENE_STATES;
-            if (!Array.isArray(states) || states.length === 0) return;
+        // Slow continuous turn; it eases down (not off) while a transition is in progress so the
+        // shape change reads clearly.
+        const index = Math.min(Math.floor(raw), totalStates - 1);
+        const percent = raw - index;
+        const transition = Math.sin(percent * Math.PI); // 0 at rest, 1 mid-transition
+        if (!reducedMotion) spinRef.current += delta * 0.18 * (1 - 0.6 * transition);
 
-            const numStates = states.length;
-            const totalStates = numStates - 1;
-
-            // Calculate target progress (0 to totalStates)
-            const targetRaw = progress * totalStates;
-
-            // Smooth damping: interpolation factor based on delta time
-            // Adjust '4' to change the "weight" (higher = faster, lower = heavier)
-            const smoothFactor = 1 - Math.exp(-4 * delta);
-            progressRef.current = THREE.MathUtils.lerp(progressRef.current, targetRaw, smoothFactor);
-
-            const rawProgress = progressRef.current;
-
-            const influencesLen = influences.length;
-            for (let i = 0; i < numStates; i++) {
-                if (i < influencesLen) {
-                    influences[i] = Math.max(0, 1 - Math.abs(rawProgress - i));
-                }
-            }
-
-            const index = Math.floor(rawProgress);
-            const nextIndex = Math.min(index + 1, totalStates);
-            const percent = rawProgress - index;
-
-            const current = states[index] || states[0];
-            const next = states[nextIndex] || states[totalStates];
-
-            if (!current || !next || !current.position || !next.position) return;
-
-            // Interpolate shared values
-            const pX = THREE.MathUtils.lerp(current.position[0], next.position[0], percent);
-            const pY = THREE.MathUtils.lerp(current.position[1], next.position[1], percent);
-            const pZ = THREE.MathUtils.lerp(current.position[2], next.position[2], percent);
-
-            const rX = THREE.MathUtils.lerp(current.rotation[0], next.rotation[0], percent);
-            const rY = THREE.MathUtils.lerp(current.rotation[1], next.rotation[1], percent);
-            const rZ = THREE.MathUtils.lerp(current.rotation[2], next.rotation[2], percent);
-
-            const s = THREE.MathUtils.lerp(current.scale, next.scale, percent);
-
-            // Add a subtle velocity-based tilt for extra polish
-            const velocity = (targetRaw - rawProgress);
-
-            mesh.position.set(pX, pY, pZ);
-
-            // ROTATION WITH MOUSE INTERACTION
-            // We adding mouseX to Y rotation (turning left/right)
-            // and mouseY to X rotation (looking up/down)
-            mesh.rotation.set(
-                rX + (state.clock?.elapsedTime ?? 0) * 0.2 + velocity * 0.2 - mouseY,
-                rY + (state.clock?.elapsedTime ?? 0) * 0.25 + velocity * 0.2 + mouseX,
-                rZ
-            );
-
-            mesh.scale.setScalar(s);
-
-            if (material.color) {
-                // Use HSL interpolation for vibrant color transitions
-                currentColor.set(current.color).lerpHSL(new THREE.Color(next.color), percent);
-                material.color.copy(currentColor);
-            }
-
-            // Reduced peak distortion to keep shape legible
-            const intensity = Math.sin(percent * Math.PI);
-            material.distortion = 0.1 + intensity * 1.5;
-            material.distortionScale = 0.5 + intensity * 1.0;
-            material.ior = 1.2 + intensity * 0.6;
-            material.chromaticAberration = 0.3 + intensity * 0.5;
-        } catch (e) {
-            // Logs once per error type to avoid spamming
-            if (state.clock.elapsedTime < 2) {
-                console.error("Critical Model Frame Error:", e);
-            }
+        // Shape: blend only the two neighbouring shapes.
+        for (let i = 0; i < influences.length; i++) {
+            influences[i] = i === index ? 1 - percent : i === index + 1 ? percent : 0;
         }
+
+        const current = SCENE_STATES[index];
+        const next = SCENE_STATES[index + 1];
+        const lerp = THREE.MathUtils.lerp;
+
+        // Side poses come in towards the centre on narrow screens so the model stays in view, and
+        // the model shrinks a little on phones where the text sits on top of it.
+        const sideReach = isSmall ? 0 : Math.min(1, (viewport.width / 2 - 1.6) / 3.5);
+        const fit = isSmall ? 0.62 : Math.min(1, viewport.width / 10);
+        const xOf = (st: SceneState) => st.position[0] * sideReach;
+
+        mesh.position.set(
+            lerp(xOf(current), xOf(next), percent),
+            lerp(current.position[1], next.position[1], percent) + (isSmall ? 0.6 : 0),
+            lerp(current.position[2], next.position[2], percent) + (isSmall ? -1.5 : 0)
+        );
+
+        const vel = velocityRef.current;
+        mesh.rotation.set(
+            lerp(current.rotation[0], next.rotation[0], percent) + spinRef.current + vel * 0.15 - mouseRef.current.y,
+            lerp(current.rotation[1], next.rotation[1], percent) + spinRef.current * 1.25 + vel * 0.15 + mouseRef.current.x,
+            lerp(current.rotation[2], next.rotation[2], percent)
+        );
+
+        // A small "breath" mid-transition: the knot draws in slightly while it untangles, which
+        // hides where the tube passes through itself.
+        const scale = lerp(current.scale, next.scale, percent) * fit * (1 - 0.1 * transition);
+        mesh.scale.setScalar(scale);
+
+        currentColor.copy(STATE_COLORS[index]).lerpHSL(STATE_COLORS[index + 1], percent);
+        material.color.copy(currentColor);
+
+        // Glass gets a little livelier during a transition, without the heavy warping and colour
+        // fringing that made the old shape changes look glitchy.
+        material.distortion = 0.12 + transition * 0.45;
+        material.distortionScale = 0.4 + transition * 0.4;
+        material.ior = 1.25 + transition * 0.25;
+        material.chromaticAberration = 0.12 + transition * 0.25;
     });
 
     return (
-        <Float speed={2} rotationIntensity={0.5} floatIntensity={0.5}>
+        <Float speed={reducedMotion ? 0 : 1.4} rotationIntensity={0.3} floatIntensity={0.4}>
             <mesh ref={meshRef} geometry={baseGeometry}>
                 {ready && (
                     <MeshTransmissionMaterial
@@ -249,8 +294,13 @@ function Model() {
                         roughness={0.02}
                         anisotropy={0.5}
                         transmission={1}
-                        temporalDistortion={0.1}
-                        background={new THREE.Color('#02040f')}
+                        temporalDistortion={reducedMotion ? 0 : 0.06}
+                        // The glass renders the scene behind it into a texture every frame. A lower
+                        // resolution and fewer samples keep it smooth; the blur hides the difference.
+                        resolution={isSmall ? 256 : 512}
+                        backsideResolution={isSmall ? 256 : 512}
+                        samples={isSmall ? 4 : 6}
+                        background={GLASS_BACKGROUND}
                     />
                 )}
             </mesh>
@@ -340,7 +390,10 @@ export default function HeroScene() {
             <div className="fixed top-0 left-0 w-full h-screen z-10 pointer-events-none">
                 <Canvas
                     camera={{ position: [0, 0, 8], fov: 45 }}
-                    gl={{ antialias: true, alpha: true }}
+                    // Rendering at the full pixel ratio of a phone or retina screen (3x) costs far more
+                    // than it shows; 1.5x keeps the glass crisp and the frame rate steady.
+                    dpr={[1, 1.5]}
+                    gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
                     eventSource={typeof window !== "undefined" ? document.body : undefined}
                     eventPrefix="client"
                     style={{
@@ -353,7 +406,7 @@ export default function HeroScene() {
                 >
                     <directionalLight position={[10, 10, 5]} intensity={2} />
                     <ambientLight intensity={0.5} />
-                    <Environment preset="city" />
+                    <SafeEnvironment />
 
                     <Model />
                     <GeometricField />

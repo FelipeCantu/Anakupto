@@ -47,6 +47,14 @@ export function HeroContent() {
 
             {/* Main Center Content */}
             <div className="text-center max-w-5xl mx-auto space-y-8 relative z-10">
+                <motion.p
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1, duration: 0.8 }}
+                    className="text-xs md:text-sm font-mono uppercase tracking-[0.3em] text-[#e59500]"
+                >
+                    Websites for bands &amp; musicians
+                </motion.p>
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -59,11 +67,11 @@ export function HeroContent() {
                     <div className="relative">
                         <h1 className="text-5xl md:text-9xl font-bold tracking-tighter text-white">
                             <TextReveal as="span" mode="char" delay={0.2} stagger={0.05} className="inline-block text-white">
-                                TRANSCEND
+                                SEE THE
                             </TextReveal>
                             <br />
                             <TextReveal as="span" mode="char" delay={0.8} stagger={0.05} className="inline-block text-zinc-500">
-                                THE SCREEN
+                                SOUND
                             </TextReveal>
                         </h1>
                     </div>
@@ -76,7 +84,7 @@ export function HeroContent() {
                         stagger={0.04}
                         className="text-xl md:text-2xl text-zinc-400 font-light tracking-wide justify-center"
                     >
-                        Anakupto engineers high-fidelity 3D experiences that captivate and convert. We turn static layouts into living worlds.
+                        Anakupto builds websites for bands and musicians: your shows, your music, your merch and your story in one place, with real-time 3D that turns your record into a world.
                     </TextReveal>
                 </div>
 
@@ -89,8 +97,8 @@ export function HeroContent() {
                     <Link href="/start" className="group px-8 py-4 bg-white text-black rounded-full font-bold text-lg flex items-center gap-3 hover:bg-zinc-200 transition-all hover:scale-105 shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:shadow-[0_0_30px_rgba(255,255,255,0.5)]">
                         Start Project <MoveRight className="group-hover:translate-x-1 transition-transform" />
                     </Link>
-                    <Link href="/about" className="group px-8 py-4 bg-transparent border border-white/20 text-white rounded-full font-medium text-lg flex items-center gap-2 hover:bg-white/10 transition-all backdrop-blur-sm">
-                        Learn More
+                    <Link href="/work" className="group px-8 py-4 bg-transparent border border-white/20 text-white rounded-full font-medium text-lg flex items-center gap-2 hover:bg-white/10 transition-all backdrop-blur-sm">
+                        See the Work
                     </Link>
                 </motion.div>
             </div>

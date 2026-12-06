@@ -5,113 +5,15 @@ import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getProjects, Project } from "@/lib/firestore";
-
-// Fallback projects for when Firestore is empty or fails
-const fallbackProjects = [
-    {
-        id: "1",
-        slug: "neo-tokyo-net",
-        title: "Neo-Tokyo Net",
-        category: "Concept • Immersive Cityscape",
-        type: "Web Experience",
-        image: "/projects/cyberpunk.png",
-        description: "A fully explorable 3D city interface for a decentralized network.",
-        color: "#00f0ff",
-        longDescription: "",
-        features: [],
-        technologies: [],
-        gallery: [],
-        order: 1,
-        published: true
-    },
-    {
-        id: "2",
-        slug: "luminous-forms",
-        title: "Luminous Forms",
-        category: "Concept • Virtual Gallery",
-        type: "Web Experience",
-        image: "/projects/gallery.png",
-        description: "Digital art exhibition space featuring procedurally generated sculptures.",
-        color: "#ff0055",
-        longDescription: "",
-        features: [],
-        technologies: [],
-        gallery: [],
-        order: 2,
-        published: true
-    },
-    {
-        id: "3",
-        slug: "aura-x-configurator",
-        title: "Aura X Configurator",
-        category: "Concept • E-Commerce",
-        type: "Web Experience",
-        image: "/projects/ecommerce.png",
-        description: "Real-time 3D product customization with physics-based materials.",
-        color: "#ffffff",
-        longDescription: "",
-        features: [],
-        technologies: [],
-        gallery: [],
-        order: 3,
-        published: true
-    },
-    {
-        id: "4",
-        slug: "gaia-visualizer",
-        title: "Gaia Visualizer",
-        category: "Concept • Data Visualization",
-        type: "Web Experience",
-        image: "/projects/globe.png",
-        description: "Global climate data visualized in an interactive WebGL globe.",
-        color: "#00ff88",
-        longDescription: "",
-        features: [],
-        technologies: [],
-        gallery: [],
-        order: 4,
-        published: true
-    },
-    {
-        id: "5",
-        slug: "archviz-studio",
-        title: "Archviz Studio",
-        category: "Concept • Real Estate",
-        type: "Web Experience",
-        image: "/projects/archviz.png",
-        description: "Photorealistic architectural walkthroughs directly in the browser.",
-        color: "#fbbf24",
-        longDescription: "",
-        features: [],
-        technologies: [],
-        gallery: [],
-        order: 5,
-        published: true
-    },
-    {
-        id: "6",
-        slug: "luxe-motorsports",
-        title: "Luxe Motorsports",
-        category: "Concept • Automotive",
-        type: "Web Experience",
-        image: "/projects/automotive.png",
-        description: "High-fidelity car configurator with cinematic studio lighting.",
-        color: "#94a3b8",
-        longDescription: "",
-        features: [],
-        technologies: [],
-        gallery: [],
-        order: 6,
-        published: true
-    }
-];
+import type { Project } from "@/lib/firestore";
+import { listProjects } from "@/lib/projects";
+import { fallbackProjects } from "@/data/projects";
 
 export function PortfolioCarousel() {
     const carouselRef = useRef<HTMLDivElement>(null);
     const innerRef = useRef<HTMLDivElement>(null);
     const [constraints, setConstraints] = useState({ left: 0, right: 0 });
-    const [projects, setProjects] = useState<Project[]>(fallbackProjects);
+    const [projects, setProjects] = useState<Project[]>(fallbackProjects.slice(0, 6));
 
     const calculateConstraints = useCallback(() => {
         if (carouselRef.current && innerRef.current) {
@@ -127,7 +29,7 @@ export function PortfolioCarousel() {
     useEffect(() => {
         async function fetchProjects() {
             try {
-                const data = await getProjects(6);
+                const data = await listProjects(6);
                 if (data.length > 0) {
                     setProjects(data);
                 }
@@ -149,8 +51,8 @@ export function PortfolioCarousel() {
         <div id="work" className="w-full py-24 md:py-32 overflow-hidden relative z-20">
             <div className="max-w-7xl mx-auto px-6 md:px-8 mb-12 md:mb-16 flex justify-between items-end">
                 <div>
-                    <h2 className="text-3xl md:text-5xl lg:text-6xl font-bold mb-3 md:mb-4">What We Build</h2>
-                    <p className="text-lg md:text-xl text-zinc-400">Concept projects showcasing our capabilities.</p>
+                    <h2 className="text-3xl md:text-5xl lg:text-6xl font-bold mb-3 md:mb-4">Selected Work</h2>
+                    <p className="text-lg md:text-xl text-zinc-400">Work for musicians first, then our own 3D studies.</p>
                 </div>
                 <div className="hidden md:flex items-center gap-4">
                     <Link
@@ -179,7 +81,7 @@ export function PortfolioCarousel() {
                     className="flex gap-6 md:gap-8 px-6 md:px-8 lg:px-[max(2rem,calc((100vw-80rem)/2+2rem))]"
                 >
                     {projects.map((project) => (
-                        <PortfolioCard key={project.id} project={project} />
+                        <PortfolioCard key={project.slug} project={project} />
                     ))}
                 </motion.div>
             </motion.div>

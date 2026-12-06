@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ArrowLeft, Check, Send, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { Facets } from "@/components/ui/Facets";
 
 export default function StartProject() {
     const [step, setStep] = useState(1);
@@ -16,7 +17,8 @@ export default function StartProject() {
         projectType: [] as string[],
         budget: "",
         description: "",
-        deadline: ""
+        deadline: "",
+        website: "" // spam trap, see below
     });
 
     const handleSubmit = async () => {
@@ -65,7 +67,8 @@ export default function StartProject() {
     const prevStep = () => setStep(prev => prev - 1);
 
     return (
-        <main className="min-h-screen w-full bg-zinc-950 text-white flex flex-col">
+        <main className="min-h-screen w-full bg-zinc-950 text-white flex flex-col relative overflow-hidden">
+            <Facets variant="corner" accent="#3b82f6" tone="soft" className="fixed inset-0" />
             {/* Simple Header */}
             <header className="p-8 flex justify-between items-center bg-black/50 backdrop-blur-sm border-b border-white/5 sticky top-0 z-50">
                 <Link href="/" className="text-xl font-bold tracking-tight">Anakupto</Link>
@@ -74,17 +77,22 @@ export default function StartProject() {
                 </div>
             </header>
 
-            <div className="flex-grow flex flex-col items-center justify-center p-4 md:p-8">
+            <div className="flex-grow flex flex-col items-center justify-center p-4 md:p-8 relative z-10">
                 <div className="w-full max-w-2xl">
                     <AnimatePresence mode="wait">
                         {step === 1 && (
                             <StepWrapper key="step1">
                                 <h1 className="text-4xl md:text-5xl font-bold mb-6">Let's get introduced.</h1>
-                                <p className="text-xl text-zinc-400 mb-10">Tell us a bit about yourself.</p>
-                                <div className="space-y-6">
+                                <p className="text-xl text-zinc-400 mb-10">Tell us who you are and who you play with.</p>
+                                <div className="space-y-6 relative">
                                     <InputGroup label="Your Name" value={formData.name} onChange={(e) => updateFormData('name', e.target.value)} placeholder="John Doe" autoFocus />
-                                    <InputGroup label="Email Address" type="email" value={formData.email} onChange={(e) => updateFormData('email', e.target.value)} placeholder="john@example.com" />
-                                    <InputGroup label="Company (Optional)" value={formData.company} onChange={(e) => updateFormData('company', e.target.value)} placeholder="Acme Inc." />
+                                    <InputGroup label="Email Address" type="email" value={formData.email} onChange={(e) => updateFormData('email', e.target.value)} placeholder="john@yourband.com" />
+                                    <InputGroup label="Band or Artist Name (Optional)" value={formData.company} onChange={(e) => updateFormData('company', e.target.value)} placeholder="The Midnight Tides" />
+                                    {/* Spam trap: hidden from people, filled in by bots. The API drops any brief that has it. */}
+                                    <div aria-hidden="true" className="absolute -left-[10000px] w-px h-px overflow-hidden">
+                                        <label htmlFor="website">Website</label>
+                                        <input id="website" tabIndex={-1} autoComplete="off" value={formData.website} onChange={(e) => updateFormData('website', e.target.value)} />
+                                    </div>
                                 </div>
                                 <div className="mt-12 flex justify-end">
                                     <NextButton onClick={nextStep} disabled={!formData.name || !formData.email} />
@@ -94,10 +102,10 @@ export default function StartProject() {
 
                         {step === 2 && (
                             <StepWrapper key="step2">
-                                <h1 className="text-4xl md:text-5xl font-bold mb-6">What are we building?</h1>
+                                <h1 className="text-4xl md:text-5xl font-bold mb-6">What do you need?</h1>
                                 <p className="text-xl text-zinc-400 mb-10">Select all that apply.</p>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {['E-Commerce', 'Portfolio / Personal', 'Corporate Site', 'WebApp / SaaS', '3D Experience', 'Landing Page'].map(type => (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 [&>*:last-child:nth-child(odd)]:md:col-span-2">
+                                    {['New Band / Artist Website', 'Redesign My Current Site', 'Release or Album Page', '3D World for a Record', 'Merch Store', 'Press Kit (EPK)', 'Monthly Care Plan'].map(type => (
                                         <SelectableCard
                                             key={type}
                                             label={type}
@@ -116,12 +124,12 @@ export default function StartProject() {
                         {step === 3 && (
                             <StepWrapper key="step3">
                                 <h1 className="text-4xl md:text-5xl font-bold mb-6">Project Details</h1>
-                                <p className="text-xl text-zinc-400 mb-10">Help us understand the scope.</p>
+                                <p className="text-xl text-zinc-400 mb-10">A rough budget helps. The exact price comes after a free call.</p>
                                 <div className="space-y-8">
                                     <div>
-                                        <label className="block text-sm font-medium text-zinc-400 mb-3">Estimated Budget (USD)</label>
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                            {['< $5k', '$5k - $10k', '$10k - $25k', '$25k+'].map(b => (
+                                        <label className="block text-sm font-medium text-zinc-400 mb-3">Rough Budget (USD)</label>
+                                        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1">
+                                            {['Under $2k', '$2k - $5k', '$5k - $10k', '$10k+', 'Not sure yet'].map(b => (
                                                 <SelectableCard
                                                     key={b}
                                                     label={b}
@@ -133,13 +141,13 @@ export default function StartProject() {
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-zinc-400 mb-3">Tell us more about the vision</label>
+                                        <label className="block text-sm font-medium text-zinc-400 mb-3">Tell us about your music and the idea</label>
                                         <textarea
                                             value={formData.description}
                                             onChange={(e) => updateFormData('description', e.target.value)}
                                             rows={4}
                                             className="w-full bg-zinc-900/50 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-blue-500 transition-colors resize-none"
-                                            placeholder="What are the main goals? Do you have design inspiration?"
+                                            placeholder="Genre, links to your music or socials, a release or tour coming up, artist sites you like"
                                         />
                                     </div>
                                 </div>
@@ -158,7 +166,7 @@ export default function StartProject() {
                                     </div>
                                     <h1 className="text-4xl md:text-5xl font-bold mb-6">Ready to Send?</h1>
                                     <p className="text-xl text-zinc-400 mb-10 max-w-md mx-auto">
-                                        We'll review your project details and get back to you within 24 hours to schedule a discovery call.
+                                        We'll read your brief and get back to you within 24 hours to set up your free call.
                                     </p>
 
                                     {submitStatus === 'error' && (
@@ -177,7 +185,7 @@ export default function StartProject() {
                                                     Sending...
                                                 </>
                                             ) : (
-                                                'Submit Proposal'
+                                                'Send the Brief'
                                             )}
                                         </button>
                                         <button

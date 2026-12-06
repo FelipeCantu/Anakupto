@@ -26,6 +26,8 @@ export interface Project {
   features: string[];
   technologies: string[];
   gallery: string[];
+  /** Optional live site URL, shown as "Visit the live site" on the project page. */
+  link?: string;
   order: number;
   published: boolean;
 }

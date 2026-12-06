@@ -70,7 +70,7 @@ export function ContactDrawer() {
 
                             <div className="space-y-8 flex-grow">
                                 <p className="text-zinc-400">
-                                    Have a project in mind? We'd love to hear from you. Fill out the form below or send us an email.
+                                    Got a record coming out, a tour to promote or a site that needs a refresh? Tell us about your music. The first call is free.
                                 </p>
 
                                 {status === 'success' ? (

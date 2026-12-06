@@ -15,8 +15,19 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Anakupto 3D | Next-Gen Web Experiences",
-  description: "Premium 3D Parallax Website built with Next.js",
+  metadataBase: new URL("https://anakupto.vercel.app"),
+  title: {
+    default: "Anakupto | Websites for Bands and Musicians",
+    template: "%s | Anakupto",
+  },
+  description:
+    "Anakupto is a Dallas studio that builds websites for bands and musicians: shows, music, merch and press in one fast site, with real-time 3D that turns your record into a world.",
+  openGraph: {
+    type: "website",
+    siteName: "Anakupto",
+    title: "Anakupto | Websites for Bands and Musicians",
+    description: "Websites for bands and musicians, with real-time 3D that turns your record into a world.",
+  },
 };
 
 export default function RootLayout({

@@ -1,10 +1,11 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { MeshTransmissionMaterial, Float, Environment, PerspectiveCamera, ContactShadows, Stars } from "@react-three/drei";
+import { MeshTransmissionMaterial, Float, PerspectiveCamera, ContactShadows, Stars } from "@react-three/drei";
 import { EffectComposer, Bloom, Noise, Vignette } from "@react-three/postprocessing";
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
+import { SafeEnvironment } from "@/components/3d/SafeEnvironment";
 
 function ModernShape() {
     const meshRef = useRef<THREE.Mesh>(null);
@@ -104,7 +105,7 @@ function Scene() {
             <pointLight position={[-10, -10, -10]} intensity={1} color="#6366f1" />
             <pointLight position={[10, 10, -10]} intensity={1} color="#38bdf8" />
 
-            <Environment preset="city" />
+            <SafeEnvironment />
 
             <ModernShape />
             <FloatingParticles />

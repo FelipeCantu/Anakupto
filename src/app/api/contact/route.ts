@@ -14,12 +14,20 @@ export async function POST(request: Request) {
 
         const resend = new Resend(apiKey);
         const body = await request.json();
-        const { name, email, message, formType, projectType, budget, company, description } = body;
+        // Spam trap: the hidden "website" field is empty for people. Pretend success so bots move on.
+        if (body.website) return NextResponse.json({ success: true });
+
+        // Escape everything that goes into the email HTML, so a visitor can't inject markup or links.
+        const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+        const { formType } = body;
+        const email = String(body.email ?? '').trim();
+        const name = esc(body.name), message = esc(body.message), company = esc(body.company), budget = esc(body.budget), description = esc(body.description);
+        const projectType: string[] = Array.isArray(body.projectType) ? body.projectType.map(esc) : [];
 
         // Validate required fields
-        if (!name || !email) {
+        if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             return NextResponse.json(
-                { error: 'Name and email are required' },
+                { error: 'Name and a valid email are required' },
                 { status: 400 }
             );
         }
@@ -33,11 +41,11 @@ export async function POST(request: Request) {
             htmlContent = `
                 <h2>New Project Inquiry</h2>
                 <p><strong>Name:</strong> ${name}</p>
-                <p><strong>Email:</strong> ${email}</p>
-                <p><strong>Company:</strong> ${company || 'Not provided'}</p>
-                <p><strong>Project Type:</strong> ${projectType?.join(', ') || 'Not specified'}</p>
+                <p><strong>Email:</strong> ${esc(email)}</p>
+                <p><strong>Band / artist:</strong> ${company || 'Not provided'}</p>
+                <p><strong>Needs:</strong> ${projectType.join(', ') || 'Not specified'}</p>
                 <p><strong>Budget:</strong> ${budget || 'Not specified'}</p>
-                <h3>Project Description:</h3>
+                <h3>Their music and the idea:</h3>
                 <p>${description || 'No description provided'}</p>
             `;
         } else {
@@ -46,7 +54,7 @@ export async function POST(request: Request) {
             htmlContent = `
                 <h2>New Contact Message</h2>
                 <p><strong>Name:</strong> ${name}</p>
-                <p><strong>Email:</strong> ${email}</p>
+                <p><strong>Email:</strong> ${esc(email)}</p>
                 <h3>Message:</h3>
                 <p>${message || 'No message'}</p>
             `;
