@@ -1,4 +1,11 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+    title: "Privacy Policy",
+    description: "How Anakupto handles the details you send through the contact and project forms.",
+    alternates: { canonical: "/privacy" },
+};
 
 export default function PrivacyPolicy() {
     return (

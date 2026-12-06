@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { motion, AnimatePresence, useMotionValueEvent, useScroll } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { useUI } from "@/context/UIContext";
 
@@ -12,6 +13,13 @@ const navItems = ['Work', 'Services', 'Pricing', 'About', 'Contact'];
 export function Header() {
     const [isOpen, setIsOpen] = useState(false);
     const { openContact } = useUI();
+    const pathname = usePathname();
+    // Once the page scrolls, the bar gets a dark glass backing so content never slides under the logo.
+    const [scrolled, setScrolled] = useState(false);
+    const { scrollY } = useScroll();
+    useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 24));
+    const isCurrent = (item: string) =>
+        (item === 'Work' && pathname.startsWith('/work')) || (item === 'About' && pathname.startsWith('/about'));
 
     const handleNavClick = (item: string) => {
         setIsOpen(false);
@@ -33,7 +41,7 @@ export function Header() {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8 }}
-                className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-8 py-6 pointer-events-none"
+                className={`fixed top-0 left-0 w-full z-50 flex items-center justify-between px-6 md:px-8 pointer-events-none border-b transition-[background-color,padding,border-color,backdrop-filter] duration-500 ${scrolled ? 'py-3 md:py-4 bg-[#050506]/75 backdrop-blur-xl border-white/10' : 'py-6 bg-transparent border-transparent'}`}
             >
                 <div className="pointer-events-auto z-50">
                     <Link href="/" className="flex items-center gap-3 group" onClick={() => setIsOpen(false)}>
@@ -66,10 +74,11 @@ export function Header() {
                             ) : (
                                 <Link
                                     href={getHref(item)}
-                                    className="text-sm font-medium text-zinc-400 hover:text-white transition-colors relative group"
+                                    aria-current={isCurrent(item) ? 'page' : undefined}
+                                    className={`text-sm font-medium hover:text-white transition-colors relative group ${isCurrent(item) ? 'text-white' : 'text-zinc-400'}`}
                                 >
                                     {item}
-                                    <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#e59500] transition-all duration-300 group-hover:w-full" />
+                                    <span className={`absolute -bottom-1 left-0 h-0.5 bg-[#e59500] transition-all duration-300 group-hover:w-full ${isCurrent(item) ? 'w-full' : 'w-0'}`} />
                                 </Link>
                             )}
                         </div>
