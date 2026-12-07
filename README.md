@@ -23,7 +23,8 @@ The site for Anakupto, a Dallas studio that builds websites for bands and musici
 - **WebGL hero** — real-time 3D scene built with React Three Fiber and Drei, with post-processing effects
 - **Smooth scroll** — Lenis-powered scrolling synced with Framer Motion animations
 - **Services & work** — six band services, a "What it costs" section (free call, quote, monthly care), and a project carousel led by New Meridian, a client band site. Projects come from Firestore (`/admin`) and fall back to `src/data/projects.ts`; New Meridian is always shown first
-- **Contact drawer** — slide-out "Start Project" form that sends inquiries by email through Resend
+- **Start form** (`/start`) — asks "What are you trying to solve?" first, then how to reach you. Requests are saved in Felipe's client portal (felipecantujr.com/portal/admin/requests, tagged "Anakupto"), including unfinished ones after the contact step; if the portal can't be reached they're emailed through Resend instead
+- **Contact drawer** — slide-out form that sends quick messages by email through Resend
 - **Accounts** — Firebase authentication
 
 ## Tech stack
@@ -45,7 +46,15 @@ cd Anakupto
 npm install
 ```
 
-Create a `.env.local` with your Firebase config and Resend API key, then:
+Create a `.env.local` with your Firebase config and Resend API key, plus:
+
+| Variable | What it does |
+|---|---|
+| `LEADS_API_KEY` | Same value as on felipecantujr.com. Lets the Start form save requests in the client portal |
+| `PORTAL_LEADS_URL` | *(optional)* defaults to `https://felipecantujr.com/api/portal/leads` |
+| `CONTACT_EMAIL`, `RESEND_FROM` | Where backup emails go and who they're from (needs a domain verified in Resend) |
+
+Then:
 
 ```bash
 npm run dev   # http://localhost:3000
