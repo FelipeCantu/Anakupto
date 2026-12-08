@@ -107,7 +107,7 @@ export function Footer() {
                                 </button>
                             </li>
                             <li className="pt-2 text-sm leading-relaxed text-zinc-400">
-                                Dallas, Texas
+                                Oklahoma City, Oklahoma
                                 <br />
                                 Working with bands anywhere
                             </li>

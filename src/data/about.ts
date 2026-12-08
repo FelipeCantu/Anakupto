@@ -3,7 +3,7 @@
 export const credits = [
     { k: "Studio", v: "Anakupto" },
     { k: "Run by", v: "Felipe Cantu Jr" },
-    { k: "Based in", v: "Dallas, Texas" },
+    { k: "Based in", v: "Oklahoma City, Oklahoma" },
     { k: "Working with", v: "Bands and musicians anywhere" },
     { k: "Taking on", v: "A few projects at a time" },
 ];

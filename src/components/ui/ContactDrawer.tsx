@@ -157,7 +157,7 @@ export function ContactDrawer() {
                                     </div>
                                     <div className="flex items-center gap-4 text-zinc-400">
                                         <MapPin size={18} />
-                                        <span>Dallas, Texas</span>
+                                        <span>Oklahoma City, Oklahoma</span>
                                     </div>
                                 </div>
                             </div>

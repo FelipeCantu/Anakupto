@@ -52,7 +52,7 @@ export default function RootLayout({
               logo: `${SITE_URL}/logo.png`,
               email: "hello@anakupto.com",
               description: "Websites for bands and musicians, with real-time 3D for record releases.",
-              address: { "@type": "PostalAddress", addressLocality: "Dallas", addressRegion: "TX", addressCountry: "US" },
+              address: { "@type": "PostalAddress", addressLocality: "Oklahoma City", addressRegion: "OK", addressCountry: "US" },
               areaServed: "Worldwide",
               founder: { "@type": "Person", name: "Felipe Cantu Jr" },
             }),

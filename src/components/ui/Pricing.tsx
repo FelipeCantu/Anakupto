@@ -20,7 +20,7 @@ const steps = [
     {
         icon: <RefreshCw size={32} />,
         title: "Monthly Care",
-        description: "One simple monthly price for updates, backups, monitoring and small changes: new shows, a new single, new merch.",
+        description: "One simple monthly price for updates, backups, monitoring and small changes (new shows, a new single, new merch), plus your site's stats in your own portal: who's listening, where they're from, what they click.",
     },
 ];
 
